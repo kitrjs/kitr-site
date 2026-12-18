@@ -33,9 +33,13 @@ function addPage(path: string, file: string) {
 
 const jsonFiles = (dir: string) => readdirSync(dir).filter((f) => f.endsWith('.json'))
 
-for (const collection of ['docs', 'guides'])
-  for (const f of jsonFiles(join(content, collection)))
-    addPage(`/${collection}/${f.slice(0, -5)}`, join(content, collection, f))
+for (const collection of ['docs', 'guides', 'learn'])
+  for (const f of jsonFiles(join(content, collection))) {
+    const slug = f.slice(0, -5)
+    // The tutorial's introduction is /learn itself.
+    const path = collection === 'learn' && slug === 'index' ? '/learn' : `/${collection}/${slug}`
+    addPage(path, join(content, collection, f))
+  }
 
 // A package's overview.md is the package page, index.md its guide, anything else keeps its name.
 for (const dir of readdirSync(content, { withFileTypes: true })) {
@@ -92,13 +96,13 @@ function sourceLinks(file: string) {
     .replace(/^\s*\/\/.*$/gm, '')
   const links = [
     ...source.matchAll(
-      /['"`](\/(?:docs|guides|packages|platforms|changelog|about|privacy)(?:[/#?][^'"`\s]*)?)['"`]/g,
+      /['"`](\/(?:docs|guides|learn|packages|platforms|changelog|about|privacy)(?:[/#?][^'"`\s]*)?)['"`]/g,
     ),
   ]
     .map(([, h = '']) => h)
     .filter((h) => !h.includes('$'))
   for (const m of source.matchAll(
-    /to="\/(docs|guides|packages|platforms)\/\$(?:slug|name|type)"\s+params=\{\{ \w+: '([^']+)' \}\}(?:\s+hash="([^"]+)")?/g,
+    /to="\/(docs|guides|learn|packages|platforms)\/\$(?:slug|name|type)"\s+params=\{\{ \w+: '([^']+)' \}\}(?:\s+hash="([^"]+)")?/g,
   ))
     links.push(`/${m[1]}/${m[2]}${m[3] ? `#${m[3]}` : ''}`)
   // Data arrays that pair a page with a hash.

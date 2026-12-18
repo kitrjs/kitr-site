@@ -14,10 +14,11 @@ it('switches every command to the picked package manager and remembers it', asyn
     </PmProvider>,
     { app },
   )
-  expect(screen.getByText('kitr add forms')).toBeTruthy()
-
-  fireEvent.click(screen.getByRole('tab', { name: 'npm' }))
-
+  // npm by default: it needs no global install, so a first command works as pasted.
   expect(screen.getByText('npx kitr add forms')).toBeTruthy()
-  expect(localStorage.getItem('kitr:pm')).toContain('"pm":"npm"')
+
+  fireEvent.click(screen.getByRole('tab', { name: 'pnpm' }))
+
+  expect(screen.getByText('pnpm kitr add forms')).toBeTruthy()
+  expect(localStorage.getItem('kitr:pm')).toContain('"pm":"pnpm"')
 })

@@ -4,13 +4,24 @@ import { Icon, icons } from '#components/icons'
 import { CardText, IndexGroup, IndexHead, indexCard } from '#components/index-page'
 
 const tasks: Array<[want: string, to: string, label: string]> = [
-  ['Understand why kitr exists', '/docs/what-is-kitr', 'What is kitr'],
-  ['Create an app', '/docs/getting-started', 'Getting started'],
-  ['Use a package', '/packages', 'Packages'],
-  ['Configure something', '/docs/configuration', 'Configuration'],
-  ['Write your own server logic or hooks', '/docs/extending', 'Add your own code'],
-  ['Ship to phones or desktops', '/guides', 'Guides'],
+  ['Build your first app, step by step', '/learn', 'The tutorial'],
+  ['Add a page and link to it', '/docs/pages', 'Pages and links'],
+  ['Show data from your server', '/docs/data', 'Load and save data'],
+  ['Let people sign in', '/docs/sign-in', 'Add sign-in'],
+  ['Put it online', '/docs/deploy', 'Deploy'],
+  ['Look up a command', '/docs/cli', 'CLI reference'],
 ]
+
+/** One line under each group's title: what kind of page it holds, so readers know where to look. */
+const groupLines: Record<string, string> = {
+  Start: 'What kitr is, the commands on one page, and where files go.',
+  Build: 'One task per page: the answer first, the options after.',
+  Ship: 'Put the app on a server, a desktop or a phone.',
+  Understand:
+    'Why kitr works the way it does. Read these when you are curious, not to get unstuck.',
+  Reference: 'Every command, option, kit and package, to look up.',
+  'Extend kitr': 'Write your own packages, generators and kits.',
+}
 
 /** A "you want to… go here" card: lifts on hover, and its arrow nudges forward. */
 const task =
@@ -21,8 +32,8 @@ export default function DocsIndex() {
   return (
     <main className="container pt-12 pb-16">
       <IndexHead title="Docs">
-        How kitr works, from your first app to writing your own packages. Pick what you are trying
-        to do, or browse every page below.
+        Short pages, each about one task. New to kitr? Start with the{' '}
+        <Link to="/learn">tutorial</Link>, then come back here when you need something.
       </IndexHead>
       <section
         className="mb-12 max-phone:mt-2 max-phone:mb-10 max-[640px]:mt-5"
@@ -50,7 +61,7 @@ export default function DocsIndex() {
         </ul>
       </section>
       {docsNav.map((group) => (
-        <IndexGroup key={group.title} title={group.title}>
+        <IndexGroup key={group.title} title={group.title} description={groupLines[group.title]}>
           {group.items.map((item) => (
             <Link
               key={item.slug}

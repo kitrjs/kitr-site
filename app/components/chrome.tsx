@@ -23,12 +23,10 @@ const navItems: Array<{
   /** Paths under this prefix mark the link as the current section. */
   section: string
 }> = [
-  { label: 'Platforms', to: '/platforms', section: '/platforms' },
-  { label: 'Kits', to: '/kits', section: '/kits' },
-  { label: 'Packages', to: '/packages', section: '/packages' },
+  // Three choices, in the order a newcomer needs them: learn it, look something up, add to it.
+  { label: 'Learn', to: '/learn', section: '/learn' },
   { label: 'Docs', to: '/docs', section: '/docs' },
-  { label: 'Guides', to: '/guides', section: '/guides' },
-  { label: 'About', to: '/about', section: '/about' },
+  { label: 'Packages', to: '/packages', section: '/packages' },
 ]
 
 export function Header() {
@@ -180,19 +178,19 @@ const footerLinks: Array<{ title: string; links: Array<{ label: string; to: stri
   {
     title: 'Learn',
     links: [
-      { label: 'Getting started', to: '/docs/getting-started' },
+      { label: 'Build your first app', to: '/learn' },
+      { label: 'Quick start', to: '/docs/getting-started' },
       { label: 'Docs', to: '/docs' },
-      { label: 'Guides', to: '/guides' },
-      { label: 'CLI reference', to: '/docs/cli' },
+      { label: 'Long guides', to: '/guides' },
     ],
   },
   {
     title: 'Build',
     links: [
-      { label: 'Kits', to: '/kits' },
       { label: 'Packages', to: '/packages' },
+      { label: 'Starter kits', to: '/kits' },
       { label: 'Platforms', to: '/platforms' },
-      { label: 'Build a package', to: '/docs/building-packages' },
+      { label: 'CLI reference', to: '/docs/cli' },
     ],
   },
   {

@@ -1,393 +1,413 @@
 import { Link } from '@kitr/router'
 import { cn } from '@kitr/tailwind'
-import { useState } from 'react'
-import { useSwapped } from '#app/hooks/use-swapped'
-import { categoryCounts, findPackage, glyph, kits, packages } from '#app/lib/catalog'
+import type { ReactNode } from 'react'
+import { release } from '#app/lib/changelog'
 import { Command } from '#components/command'
-import { Icon } from '#components/icons'
-import { Tile } from '#components/package-bits'
-import { PlatformBoard, PlatformBuilder } from '#components/platform-bits'
+import { Icon, icons } from '#components/icons'
 import { buttonVariants } from '#components/ui/button'
 
-/** Platon's pitch, short enough to read in one glance: the only description in the hero. */
-const pitch = 'The opinionated TypeScript and React framework for apps on every platform.'
+/*
+ * The home page has one job: get a React developer to start the tutorial. Every section answers
+ * one question a newcomer has, in the order they ask it (Evil Martians' study of 100 dev-tool
+ * landing pages; kitr.dev research doc, rule 1 and 2):
+ *   1. What is it?            The hero: one sentence, one command, one button.
+ *   2. What does using it look like?  Four steps, each with the file it writes.
+ *   3. Is it a cage?          The libraries it chose, and the way out.
+ *   4. Where does it run?     Four platforms, one line each.
+ *   5. What about my agent?   AGENTS.md.
+ * Then the same button again.
+ */
 
-/** The rest of the pitch, as the lead-in to "What you get". */
-const why =
-  'The tools are already chosen and wired, so you and your coding agents spend less time deciding what to use and finding where things go, and more time building.'
+const homeTitle = 'text-[32px] leading-[38px] max-phone:text-[26px] max-phone:leading-8'
 
-const terminal = [
-  {
-    label: 'kitr new',
-    cmd: 'kitr new my-app --kit app',
-    out: [
-      ['ok', '✓ created my-app from the app kit'],
-      ['dim', '  web · query · tailwind · theme · testing'],
-      ['ok', '✓ wrote AGENTS.md'],
-      ['info', '→ cd my-app && npm run dev'],
-    ],
-  },
-  {
-    label: 'kitr add',
-    cmd: 'kitr add realtime',
-    out: [
-      ['ok', '+ @kitr/logger   (required by server)'],
-      ['ok', '+ @kitr/server   (required by realtime)'],
-      ['ok', '+ @kitr/realtime'],
-      ['info', '~ kitrrc.ts · config/realtime.ts · AGENTS.md'],
-    ],
-  },
-  {
-    label: 'kitr doctor',
-    cmd: 'kitr doctor',
-    out: [
-      ['ok', '✓ kitrrc.ts matches package.json'],
-      ['ok', '✓ every provider resolves'],
-      ['warn', '! app/routes/index.tsx imports @tanstack/react-query directly'],
-      ['dim', '  use @kitr/query instead'],
-    ],
-  },
-  {
-    label: 'kitr eject',
-    cmd: 'kitr eject all',
-    out: [
-      ['dim', 'To remove kitr, rewrite these imports:'],
-      ['info', '  @kitr/router → @tanstack/react-router'],
-      ['info', '  @kitr/query  → @tanstack/react-query'],
-      ['dim', '  …and 10 more'],
-    ],
-  },
-] as const
+/** A small TypeScript highlighter for the hand-written snippets on this page. */
+const tokens =
+  /(\/\/[^\n]*)|('[^']*'|"[^"]*")|\b(import|from|export|default|function|const|return|async|await)\b|(<\/?[A-Za-z]+)/g
 
-type Card = { title: string; text: string; icon: string } & (
-  | { to: '/packages' | '/platforms' | '/kits' }
-  | { slug: string }
-  | { pkg: string }
-)
-
-/** What you get: each card is a problem and its answer in one sentence. */
-const gets: Card[] = [
-  {
-    title: 'Start from a kit',
-    text: `${kits.length} starting apps, packages already wired.`,
-    icon: 'ui',
-    to: '/kits',
-  },
-  {
-    title: 'Add a package with one command',
-    text: 'Installs, configures and briefs your agent.',
-    icon: 'package',
-    to: '/packages',
-  },
-  {
-    title: 'One home for every file',
-    text: 'Each kind of file has one fixed place.',
-    icon: 'files',
-    slug: 'project-structure',
-  },
-  {
-    title: 'Typed end to end',
-    text: 'Server types reach your app straight from the route table.',
-    icon: 'api',
-    pkg: 'api',
-  },
-  {
-    title: 'Same code on every platform',
-    text: 'Web, server, desktop and mobile share one codebase.',
-    icon: 'platform',
-    to: '/platforms',
-  },
-  {
-    title: 'Agents follow the same rules',
-    text: 'AGENTS.md holds the rules; packages add theirs.',
-    icon: 'ai',
-    slug: 'agents',
-  },
-]
-
-/** Three packages a newcomer reaches for first, with the benefit in a few words. */
-const examples = (
-  [
-    ['forms', 'Validation, and server errors on the right field.'],
-    ['auth', 'Sign-in, protected pages and permissions.'],
-    ['realtime', 'Live updates on every open screen.'],
-  ] as const
-).flatMap(([name, text]) => {
-  const pkg = findPackage(name)
-  return pkg ? [{ pkg, text }] : []
-})
-
-/** The headings of the compare page these chips jump to (rehype-slug ids). */
-const coming = [
-  { name: 'Next.js', hash: 'nextjs' },
-  { name: 'Expo', hash: 'expo' },
-  { name: 'TanStack Start', hash: 'tanstack-start' },
-  { name: 'AdonisJS', hash: 'adonisjs' },
-]
-
-const homeTitle = 'text-[32px] leading-[38px] max-phone:text-[28px] max-phone:leading-[34px]'
-const heroButton = 'max-[560px]:px-2.5'
-const cardGrid =
-  'grid grid-cols-3 gap-4 max-tablet:grid-cols-2 max-phone:grid-cols-1 max-phone:gap-2.5'
-/** A bordered card that is a link as a whole, and lifts on hover. */
-const cardLink =
-  'flex flex-1 items-start gap-3.5 rounded-lg border border-border p-4.5 text-foreground no-underline transition-[border-color,translate] duration-150 hover:-translate-y-0.5 hover:border-foreground hover:text-foreground max-phone:p-3.5'
-const pill =
-  'inline-flex items-center gap-2 rounded-full border border-border text-foreground no-underline transition-[border-color] duration-150 hover:border-foreground hover:text-foreground'
-/** The terminal's line colours. */
-const tones = {
-  dim: 'text-[#9aa7b8]',
-  ok: 'text-[#5fd58c]',
-  info: 'text-[#7fa6ff]',
-  warn: 'text-[#ff8080]',
+function highlight(code: string): ReactNode[] {
+  const out: ReactNode[] = []
+  let last = 0
+  for (const m of code.matchAll(tokens)) {
+    const at = m.index ?? 0
+    if (at > last) out.push(code.slice(last, at))
+    const tone = m[1]
+      ? 'text-[#8b98a9]'
+      : m[2]
+        ? 'text-[#5fd58c]'
+        : m[3]
+          ? 'text-[#ff8fa3]'
+          : 'text-[#7fa6ff]'
+    out.push(
+      <span key={at} className={tone}>
+        {m[0]}
+      </span>,
+    )
+    last = at + m[0].length
+  }
+  out.push(code.slice(last))
+  return out
 }
 
-/** A "What you get" card: the whole card is the link. */
-function GetCard({ card }: { card: Card }) {
-  const body = (
-    <>
-      <span
-        className="grid size-10 flex-none place-items-center rounded-md bg-muted text-foreground"
-        aria-hidden="true"
-      >
-        <Icon icon={glyph(card.icon)} size={22} strokeWidth={1.7} />
-      </span>
-      <span className="flex min-w-0 flex-col gap-0.5 text-[15px] leading-[23px]">
-        <strong className="text-[17px] leading-6 font-semibold">{card.title}</strong>
-        <span className="text-muted-foreground">{card.text}</span>
-      </span>
-    </>
-  )
-  if ('to' in card)
-    return (
-      <Link to={card.to} className={cardLink}>
-        {body}
-      </Link>
-    )
-  if ('pkg' in card)
-    return (
-      <Link to="/packages/$name" params={{ name: card.pkg }} className={cardLink}>
-        {body}
-      </Link>
-    )
+/** A dark code window with the file it belongs to on top: the one code style of the site. */
+function CodeWindow({
+  file,
+  code,
+  highlightLine,
+  className,
+}: {
+  file: string
+  code: string
+  /** A line to mark as the one that was added. */
+  highlightLine?: number
+  className?: string
+}) {
   return (
-    <Link to="/docs/$slug" params={{ slug: card.slug }} className={cardLink}>
-      {body}
-    </Link>
+    <figure
+      className={cn(
+        'm-0 overflow-hidden rounded-[12px] border border-[#243244] bg-[#0b121c] text-[#eef2f7]',
+        className,
+      )}
+    >
+      <figcaption className="border-b border-[#243244] px-4 py-2.5 font-mono text-[12.5px] text-[#9aa7b8]">
+        {file}
+      </figcaption>
+      <pre className="m-0 overflow-x-auto py-4 font-mono text-[13.5px] leading-[22px] [font-variant-ligatures:none] max-phone:text-[12.5px] max-phone:leading-5">
+        {code.split('\n').map((line, i) => (
+          <span
+            // biome-ignore lint/suspicious/noArrayIndexKey: lines of a fixed snippet
+            key={i}
+            className={cn(
+              'block px-4',
+              i + 1 === highlightLine && 'bg-[#1fb25a]/15 shadow-[inset_3px_0_0_#1fb25a]',
+            )}
+          >
+            {highlight(line)}
+            {'\n'}
+          </span>
+        ))}
+      </pre>
+    </figure>
   )
 }
 
-export default function Home() {
-  const [tab, setTab] = useState(0)
-  const tabSwapped = useSwapped(tab)
-  const current = terminal[tab]!
+/** A file tree: each entry with a short note on what lives there. */
+function Tree({ rows }: { rows: Array<[path: string, note?: string]> }) {
+  return (
+    <pre className="m-0 overflow-x-auto rounded-[12px] border border-border bg-code p-4 font-mono text-[13.5px] leading-[24px] max-phone:text-[12.5px]">
+      {rows.map(([path, note]) => (
+        <span key={path} className="block whitespace-pre">
+          {path}
+          {note && <span className="text-muted-foreground">{`  ${note}`}</span>}
+        </span>
+      ))}
+    </pre>
+  )
+}
+
+const heroCode = `import { useSuspenseQuery } from '@kitr/query'
+import { projectsQuery } from '#app/queries/projects'
+import { PageHeader } from '#components/ui/page-header'
+
+export default function ProjectsPage() {
+  const { data } = useSuspenseQuery(projectsQuery.options({}))
+  return (
+    <main>
+      <PageHeader title="Projects" />
+      <ul>
+        {data.map((p) => <li key={p.id}>{p.name}</li>)}
+      </ul>
+    </main>
+  )
+}`
+
+const routesCode = `export const routes = defineRoutes([router], (r) =>
+  r
+    .root({ head, component: RootDocument })
+    .page('/', { lazy: () => import('./pages/home') })
+    .page('/projects', { lazy: () => import('./pages/projects') }),
+)`
+
+const schemaCode = `import { z } from 'zod'
+
+// The form checks it in the browser, the controller on the server.
+export const projectSchema = z.object({
+  name: z.string().min(2, 'Name must be at least 2 characters'),
+})`
+
+type Step = { title: string; text: ReactNode; cmd: string; show: ReactNode }
+
+const steps: Step[] = [
+  {
+    title: 'Create an app',
+    text: (
+      <>
+        A running app with pages, data, styling and tests set up, plus an <code>AGENTS.md</code>{' '}
+        that tells your coding agent where things go.
+      </>
+    ),
+    cmd: 'kitr new my-app --kit fullstack',
+    show: (
+      <Tree
+        rows={[
+          ['my-app/'],
+          ['├─ app/'],
+          ['│  ├─ pages/', 'your pages'],
+          ['│  ├─ components/', 'your UI'],
+          ['│  └─ routes.ts', 'every page, listed once'],
+          ['├─ server/', 'your API'],
+          ['├─ config/', 'one file per package'],
+          ['├─ AGENTS.md', 'the rules, for your agent'],
+          ['└─ kitrrc.ts', 'what the app uses, where it runs'],
+        ]}
+      />
+    ),
+  },
+  {
+    title: 'Add a page',
+    text: 'Writes the page and adds one line to your route table, so every page of the app is listed in one file.',
+    cmd: 'kitr make:page projects',
+    show: <CodeWindow file="app/routes.ts" code={routesCode} highlightLine={5} />,
+  },
+  {
+    title: 'Add what you need',
+    text: 'Forms, sign-in, a database, live updates: one command each. The package installs, registers itself and writes its config. Here, one schema checks both the form and the API.',
+    cmd: 'kitr make:validator project',
+    show: <CodeWindow file="app/validators/project.ts" code={schemaCode} />,
+  },
+  {
+    title: 'Ship it',
+    text: 'Builds the pages and the server into one folder. One command runs both, on any host that runs Node.',
+    cmd: 'kitr build',
+    show: (
+      <Tree
+        rows={[
+          ['dist/site/'],
+          ['├─ client/', 'the files browsers download'],
+          ['└─ server/', 'renders pages, answers /api'],
+          [''],
+          ['$ kitr start site'],
+          ['✔ serving on http://localhost:3000'],
+        ]}
+      />
+    ),
+  },
+]
+
+const libraries: Array<[need: string, library: string, href: string, pkg: string]> = [
+  ['Pages and links', 'TanStack Router', 'https://tanstack.com/router', 'router'],
+  ['Loading data', 'TanStack Query', 'https://tanstack.com/query', 'query'],
+  ['Forms', 'React Hook Form and Zod', 'https://react-hook-form.com', 'forms'],
+  ['App state', 'Zustand', 'https://zustand.docs.pmnd.rs', 'state'],
+  ['Server and API', 'h3', 'https://h3.dev', 'server'],
+  ['Styling', 'Tailwind CSS', 'https://tailwindcss.com', 'tailwind'],
+]
+
+const platforms: Array<[name: string, text: string, line: string]> = [
+  ['Website', 'Server-rendered, static or single-page.', "web({ mode: 'ssr' })"],
+  ['Server', 'An API on Node, Bun, Deno or Workers.', "server({ runtime: 'node' })"],
+  ['Desktop', 'macOS, Windows and Linux.', "desktop({ title: 'Acme' })"],
+  ['Phone', 'iPhone and Android.', "mobile({ appId: 'com.acme.app' })"],
+]
+
+function StartButtons({ inverse }: { inverse?: boolean }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <Link
+        to="/learn"
+        className={cn(buttonVariants({ variant: inverse ? 'inverse' : 'primary' }), 'gap-2')}
+      >
+        Start the tutorial
+        <Icon icon={icons.arrow} size={18} />
+      </Link>
+      {!inverse && (
+        <Link to="/docs" className="font-semibold">
+          Read the docs
+        </Link>
+      )}
+    </div>
+  )
+}
+
+export default function HomePage() {
   return (
     <main className="container flex flex-col gap-(--section-gap) pt-16 max-phone:pt-8">
-      <section className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-center gap-16 max-tablet:gap-10 max-[880px]:grid-cols-1 max-[880px]:gap-12">
-        <div className="flex min-w-0 flex-col gap-4.5 first-load:*:animate-rise first-load:*:nth-[-n+2]:animate-rise-slide first-load:*:nth-2:[animation-delay:40ms] first-load:*:nth-3:[animation-delay:80ms] first-load:*:nth-4:[animation-delay:120ms] first-load:*:nth-5:[animation-delay:160ms] first-load:*:nth-6:[animation-delay:200ms] first-load:*:nth-7:[animation-delay:240ms]">
-          <h1 className="font-display text-[clamp(40px,4.6vw,64px)] leading-[1.08] font-normal tracking-normal max-phone:text-[38px] max-phone:leading-[44px]">
-            One way to build everything.
-          </h1>
-          <p className="lede">{pitch}</p>
-          <Command cmd="kitr new my-app --kit app" className="my-1 max-w-130" />
-          <div className="flex flex-wrap gap-3 max-[560px]:grid max-[560px]:grid-cols-3 max-[560px]:gap-2 max-[359px]:grid-cols-2">
-            <Link
-              to="/docs/$slug"
-              params={{ slug: 'getting-started' }}
-              className={cn(
-                buttonVariants({ variant: 'primary' }),
-                heroButton,
-                'max-[359px]:col-span-full',
-              )}
-            >
-              Get started
-            </Link>
-            <Link to="/kits" className={cn(buttonVariants(), heroButton)}>
-              Kits
-            </Link>
-            <Link to="/packages" className={cn(buttonVariants(), heroButton)}>
-              Packages
-            </Link>
-          </div>
-        </div>
-        <div className="flex min-w-0 flex-col gap-3">
-          <span className="label">Ships to</span>
-          <PlatformBoard />
-          <a href="#mix" className="self-end text-[14px] leading-5 max-phone:self-start">
-            Mix them in one project ↓
-          </a>
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-6" aria-labelledby="gets-title">
-        <div>
-          <h2 id="gets-title" className={homeTitle}>
-            What you get
-          </h2>
-          <p className="mt-2 max-w-160 text-[17px] leading-[26px] text-muted-foreground">{why}</p>
-        </div>
-        <ul className={cardGrid}>
-          {gets.map((card) => (
-            <li key={card.title} className="flex">
-              <GetCard card={card} />
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <PlatformBuilder />
-
-      <section className="flex flex-col items-start gap-5" aria-labelledby="packages-title">
-        <div className="flex w-full flex-wrap items-baseline justify-between gap-4">
-          <h2 id="packages-title" className={cn(homeTitle, 'mb-1')}>
-            Add what you need, one command at a time.
-          </h2>
-          <Link to="/packages" className="font-medium">
-            Browse all {packages.length} packages →
-          </Link>
-        </div>
-        <ul
-          className="flex flex-wrap gap-2 max-phone:-mx-4 max-phone:w-[calc(100%+32px)] max-phone:flex-nowrap max-phone:overflow-x-auto max-phone:overscroll-x-contain max-phone:px-4 max-phone:py-0.5 max-phone:[scrollbar-width:none]"
-          aria-label="Package categories"
-        >
-          {categoryCounts.map((c) => (
-            <li key={c.category} className="max-phone:flex-none">
-              <Link
-                to="/packages"
-                search={{ category: c.category }}
-                className={cn(pill, 'min-h-10 px-3.5 text-[14px] max-phone:min-h-11')}
-              >
-                <span
-                  className="inline-block size-3 flex-none rounded-[3px] max-[900px]:size-2.5"
-                  style={{ background: c.color }}
-                />
-                {c.label}
-                <span className="font-mono text-[12px] text-muted-foreground">{c.count}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <ul className={cn(cardGrid, 'w-full')}>
-          {examples.map(({ pkg, text }) => (
-            <li key={pkg.name}>
-              <Link
-                to="/packages/$name"
-                params={{ name: pkg.name }}
-                className={cn(cardLink, 'h-full')}
-              >
-                <Tile pkg={pkg} size={40} />
-                <span className="flex min-w-0 flex-col gap-1 text-[15px] leading-[23px]">
-                  <code className="text-[14px] font-semibold">kitr add {pkg.name}</code>
-                  <span className="text-muted-foreground">{text}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section
-        className="overflow-hidden rounded-[14px] border border-[#243244] bg-[#0b121c] text-[#eef2f7]"
-        aria-label="The kitr CLI"
-      >
-        <div className="flex flex-wrap items-center gap-2 border-b border-[#243244] px-4 py-3 max-phone:grid max-phone:grid-cols-2 max-phone:gap-2 max-phone:p-3">
-          <span className="flex gap-1.5 max-phone:hidden" aria-hidden="true">
-            <span className="size-2.5 rounded-full bg-border" />
-            <span className="size-2.5 rounded-full bg-border" />
-            <span className="size-2.5 rounded-full bg-border" />
-          </span>
-          {terminal.map((t, i) => (
-            <button
-              key={t.label}
-              type="button"
-              className="min-h-8 cursor-pointer rounded-sm border border-[#243244] bg-transparent px-3 font-mono text-[13px] text-[#9aa7b8] transition-[color,background-color,border-color,scale] duration-120 active:scale-97 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground max-phone:px-2"
-              aria-pressed={i === tab}
-              onClick={() => setTab(i)}
-            >
-              {t.label}
-            </button>
-          ))}
-          <span className="ml-auto font-mono text-[12px] text-[#9aa7b8] max-phone:hidden">
-            No prompts. Agents and CI run every command.
-          </span>
-        </div>
-        <pre
-          className={cn(
-            'min-h-42.5 overflow-x-auto p-6 font-mono text-[15px] leading-[26px] max-phone:px-4 max-phone:py-5 max-phone:text-[13.5px] max-phone:leading-6',
-            tabSwapped && 'animate-swap-in',
-          )}
-          key={tab}
-        >
-          <span className={tones.dim}>~/code $</span> {current.cmd}
-          {'\n'}
-          {current.out.map(([tone, line]) => (
-            <span key={line} className={tones[tone]}>
-              {line}
-              {'\n'}
-            </span>
-          ))}
-        </pre>
-      </section>
-
-      <section
-        className="flex flex-wrap items-center justify-between gap-x-10 gap-y-5"
-        aria-labelledby="coming-title"
-      >
-        <div>
-          <h2 id="coming-title" className={homeTitle}>
-            Coming from…
-          </h2>
-          <p className="mt-1 text-muted-foreground">What stays the same and what changes.</p>
-        </div>
-        <ul className="flex flex-wrap gap-2.5 max-phone:grid max-phone:w-full max-phone:grid-cols-2">
-          {coming.map((c) => (
-            <li key={c.hash}>
-              <Link
-                to="/docs/$slug"
-                params={{ slug: 'compare' }}
-                hash={c.hash}
-                className={cn(
-                  pill,
-                  'min-h-11 px-4.5 font-medium max-phone:w-full max-phone:justify-center max-phone:px-3',
-                )}
-              >
-                {c.name} <span aria-hidden="true">→</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section
-        className="grid grid-cols-2 items-center gap-10 rounded-[28px] bg-primary p-12 text-primary-foreground max-tablet:grid-cols-1 max-tablet:gap-7 max-phone:rounded-[22px] max-phone:px-5.5 max-phone:py-7"
-        aria-labelledby="cta-title"
-      >
-        <div>
-          <h2
-            id="cta-title"
-            className="mb-2.5 font-display text-[44px] leading-[48px] font-normal tracking-normal max-phone:text-[32px] max-phone:leading-9"
+      {/* 1. What is it? */}
+      <section className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-14 max-[960px]:grid-cols-1 max-[960px]:gap-10">
+        <div className="flex flex-col items-start gap-6">
+          <Link
+            to="/changelog"
+            className="rounded-full border border-border px-3 py-1 font-mono text-[12px] tracking-[0.04em] text-muted-foreground no-underline hover:text-foreground"
           >
-            your first app, five minutes from now
-          </h2>
-          <p className="text-[18px] text-primary-foreground">
-            Install the CLI once, pick a kit, and add the rest as you need it.
+            Pre-release {release.version} · open source · MIT
+          </Link>
+          <h1 className="m-0 text-[54px] leading-[58px] tracking-[-0.02em] max-phone:text-[38px] max-phone:leading-[42px]">
+            React apps with the decisions already made.
+          </h1>
+          <p className="lede m-0 max-w-[560px]">
+            kitr picks the router, data layer, forms and server, wires them together and gives every
+            file a place. One codebase runs on the web, desktop and phones.
+          </p>
+          <Command cmd="kitr new my-app --kit fullstack" className="w-full max-w-[520px]" />
+          <StartButtons />
+        </div>
+        <div className="flex flex-col gap-3">
+          <CodeWindow file="app/pages/projects.tsx" code={heroCode} />
+          <p className="m-0 text-[14px] text-muted-foreground">
+            A whole page. Routing, data loading and caching are set up around it.
           </p>
         </div>
-        <div className="flex flex-col gap-3.5 text-foreground">
-          {/* The closing call to action repeats the hero's command; its first-time note is in the hero. */}
-          <Command
-            cmd="kitr new my-app --kit app"
-            note={false}
-            className="bg-background text-foreground"
-          />
-          <Link
-            to="/docs/$slug"
-            params={{ slug: 'getting-started' }}
-            className={cn(buttonVariants({ variant: 'inverse' }), 'self-start')}
-          >
-            Read the getting started guide
-          </Link>
+      </section>
+
+      {/* 2. What does using it look like? */}
+      <section className="flex flex-col gap-8" aria-labelledby="steps-title">
+        <div>
+          <h2 id="steps-title" className={homeTitle}>
+            From an empty folder to a shipped app
+          </h2>
+          <p className="mt-2 max-w-160 text-muted-foreground">
+            Four commands. Each one writes real files you can read, and each file has one place.
+          </p>
         </div>
+        <ol className="m-0 flex list-none flex-col gap-12 p-0 max-phone:gap-10">
+          {steps.map((step, i) => (
+            <li
+              key={step.title}
+              className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-10 max-[880px]:grid-cols-1 max-[880px]:gap-5"
+            >
+              <div className="flex flex-col gap-3">
+                <span className="flex items-center gap-3">
+                  <span
+                    className="inline-flex size-8 items-center justify-center rounded-full bg-primary text-[15px] font-semibold text-primary-foreground"
+                    aria-hidden
+                  >
+                    {i + 1}
+                  </span>
+                  <h3 className="m-0 text-[22px] leading-7">{step.title}</h3>
+                </span>
+                <p className="m-0 text-muted-foreground">{step.text}</p>
+                <Command cmd={step.cmd} note={false} />
+              </div>
+              {step.show}
+            </li>
+          ))}
+        </ol>
+        <Link to="/learn" className="self-start font-semibold">
+          Do these steps in the tutorial →
+        </Link>
+      </section>
+
+      {/* 3. Is it a cage? */}
+      <section
+        className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-10 max-[880px]:grid-cols-1 max-[880px]:gap-6"
+        aria-labelledby="libraries-title"
+      >
+        <div className="flex flex-col gap-3">
+          <h2 id="libraries-title" className={homeTitle}>
+            Already chosen. Still plain libraries.
+          </h2>
+          <p className="m-0 text-muted-foreground">
+            You import each one through kitr and get the library unchanged, plus a few helpers. What
+            you know carries over, and so do their docs.
+          </p>
+          <p className="m-0 text-muted-foreground">
+            Leaving? <code>kitr eject all</code> lists each import to rewrite.
+          </p>
+        </div>
+        <div className="overflow-x-auto rounded-[12px] border border-border">
+          <table className="m-0 w-full border-collapse text-[15px]">
+            <thead>
+              <tr className="bg-muted text-left">
+                <th className="label px-4 py-2.5 font-normal">For</th>
+                <th className="label px-4 py-2.5 font-normal">kitr uses</th>
+                <th className="label px-4 py-2.5 font-normal">You import</th>
+              </tr>
+            </thead>
+            <tbody>
+              {libraries.map(([need, library, href, pkg]) => (
+                <tr key={pkg} className="border-t border-border">
+                  <td className="px-4 py-2.5">{need}</td>
+                  <td className="px-4 py-2.5">
+                    <a href={href} target="_blank" rel="noreferrer">
+                      {library}
+                    </a>
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <Link to="/packages/$name" params={{ name: pkg }}>
+                      <code>@kitr/{pkg}</code>
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* 4. Where does it run? */}
+      <section className="flex flex-col gap-7" aria-labelledby="platforms-title">
+        <div>
+          <h2 id="platforms-title" className={homeTitle}>
+            One codebase, four places to run it
+          </h2>
+          <p className="mt-2 text-muted-foreground">
+            Each is one line in <code>kitrrc.ts</code>. <code>kitr dev</code> runs them side by
+            side.
+          </p>
+        </div>
+        <ul className="m-0 grid list-none grid-cols-4 gap-4 p-0 max-[960px]:grid-cols-2 max-[520px]:grid-cols-1">
+          {platforms.map(([name, text, line]) => (
+            <li
+              key={name}
+              className="flex flex-col gap-2 rounded-[12px] border border-border p-4.5"
+            >
+              <span className="text-[17px] font-semibold">{name}</span>
+              <span className="flex-auto text-[14.5px] leading-[21px] text-muted-foreground">
+                {text}
+              </span>
+              <code className="self-start text-[12.5px]">{line}</code>
+            </li>
+          ))}
+        </ul>
+        <Link to="/platforms" className="self-start font-semibold">
+          How each one ships →
+        </Link>
+      </section>
+
+      {/* 5. What about my agent? */}
+      <section
+        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-8 rounded-[16px] border border-border bg-muted p-8 max-[880px]:grid-cols-1 max-phone:p-5.5"
+        aria-labelledby="agents-title"
+      >
+        <div className="flex flex-col gap-2">
+          <h2 id="agents-title" className="m-0 text-[24px] leading-[30px]">
+            Your coding agent follows the same rules
+          </h2>
+          <p className="m-0 max-w-[640px] text-muted-foreground">
+            Every app has an <code>AGENTS.md</code> that says where each kind of file goes. Each
+            package you add appends its own rules, so Claude Code, Cursor and Codex write code that
+            fits.
+          </p>
+        </div>
+        <Link to="/docs/$slug" params={{ slug: 'agents' }} className="font-semibold">
+          Working with agents →
+        </Link>
+      </section>
+
+      {/* The same one action, once more. */}
+      <section
+        className="flex flex-col items-start gap-5 rounded-[24px] bg-[#0b121c] p-12 text-[#eef2f7] max-phone:rounded-[18px] max-phone:px-5.5 max-phone:py-8"
+        aria-labelledby="cta-title"
+      >
+        <h2
+          id="cta-title"
+          className="m-0 font-display text-[44px] leading-[48px] font-normal tracking-normal max-phone:text-[32px] max-phone:leading-9"
+        >
+          one way to build everything
+        </h2>
+        <p className="m-0 text-[18px] text-[#9aa7b8]">
+          Your first app is about 25 minutes away, one step at a time.
+        </p>
+        <StartButtons inverse />
       </section>
     </main>
   )

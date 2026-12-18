@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   type Category,
   categories,
+  kits,
   type PackageEntry,
   type PlannedEntry,
   packages,
@@ -14,7 +15,7 @@ import {
 } from '#app/lib/catalog'
 import { upstream } from '#app/lib/upstream'
 import { Icon } from '#components/icons'
-import { IndexHead } from '#components/index-page'
+import { CardText, IndexHead, indexCard } from '#components/index-page'
 import { cardGrid, DirectoryCard, PlannedCard } from '#components/package-bits'
 
 const route = getRouteApi('/_site/packages')
@@ -66,6 +67,14 @@ function score(p: Entry, terms: string[]) {
   const q = terms.join(' ')
   return p.name === q ? 3 : p.name.startsWith(q) ? 2 : 1
 }
+
+/** The four kits most apps start from, with who each is for. */
+const starterKits: Array<[name: string, line: string]> = [
+  ['fullstack', 'Pages and an API in one app. The tutorial uses it.'],
+  ['saas', 'Fullstack plus sign-in, sign-up and a dashboard.'],
+  ['app', 'A React app for an API you already have.'],
+  ['site', 'A prerendered marketing site with a blog.'],
+]
 
 export default function Packages() {
   const urlSearch = route.useSearch()
@@ -180,6 +189,26 @@ export default function Packages() {
         Pick the pieces your app needs. Each one is a single <code>kitr add</code> away, and every
         page shows what that command changes and how to use the result.
       </IndexHead>
+
+      {/* Most people need a starting point before single packages: the kits come first. */}
+      <section className="mb-10" aria-labelledby="starters">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="starters" className="m-0 text-[22px] leading-7">
+            Start from a kit
+          </h2>
+          <Link to="/kits" className="font-semibold">
+            All {kits.length} kits →
+          </Link>
+        </div>
+        <div className="grid grid-cols-4 gap-3 max-[1000px]:grid-cols-2 max-[520px]:grid-cols-1">
+          {starterKits.map(([name, line]) => (
+            <Link key={name} to="/kits/$name" params={{ name }} className={indexCard}>
+              <code className="self-start text-[13px]">--kit {name}</code>
+              <CardText title={kits.find((k) => k.name === name)?.title ?? name} summary={line} />
+            </Link>
+          ))}
+        </div>
+      </section>
 
       <div className="grid grid-cols-[228px_minmax(0,1fr)] grid-rows-[auto_1fr] items-start gap-x-10 [grid-template-areas:'cats_search'_'cats_results'] max-[900px]:grid-cols-1 max-[900px]:grid-rows-[auto] max-[900px]:[grid-template-areas:'search'_'cats'_'results']">
         <div
