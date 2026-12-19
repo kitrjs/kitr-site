@@ -26,7 +26,7 @@ interface PmState {
 export const [usePm, PmProvider, pmStore] = createKitrStore<PmState>(
   { name: 'pm', persist: { partialize: (s) => ({ pm: s.pm, hintDismissed: s.hintDismissed }) } },
   (set) => ({
-    pm: 'kitr',
+    pm: 'npm',
     setPm: (pm) => set({ pm }),
     hintDismissed: false,
     dismissHint: () => set({ hintDismissed: true }),

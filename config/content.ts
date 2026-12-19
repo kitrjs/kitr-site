@@ -32,6 +32,8 @@ export default defineConfig({
     // docs/handbook/*.md at /docs/<slug>; its nav.json orders the sidebar and pulls in a few
     // files from docs/ (the CLI reference, kits, the package contract).
     docs: { source: `${repo}/docs/handbook`, url: '/docs', nav: 'nav.json' },
+    // The tutorial: docs/learn/*.md at /learn/<slug>, in the order of its nav.json.
+    learn: { source: `${repo}/docs/learn`, url: '/learn', nav: 'nav.json' },
     // Walkthroughs that span several packages, at /guides/<slug>.
     guides: { source: `${repo}/docs/guides`, url: '/guides', nav: 'nav.json' },
     ...packageCollections(),

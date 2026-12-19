@@ -3,7 +3,7 @@ import { notFound } from '@kitr/router'
 import router from '@kitr/router/routes'
 import { jsonLd, seo } from '@kitr/seo'
 import { type Category, categories, findKit, findPackage, loadKitFiles } from '#app/lib/catalog'
-import { loadDoc, loadGuide, loadPackagePage } from '#app/lib/content'
+import { loadDoc, loadGuide, loadLesson, loadPackagePage } from '#app/lib/content'
 import { loadExample, loadExampleSources } from '#app/lib/examples'
 import { findPlatform } from '#app/lib/platforms'
 import { articleJsonLd, ogImage, pageUrl, siteUrl } from '#app/lib/share'
@@ -52,6 +52,47 @@ export const routes = defineRoutes([router], (r) =>
             ],
           }),
           lazy: () => import('./pages/home'),
+        })
+        .page('/learn', {
+          head: (ctx) =>
+            seo(
+              {
+                title: 'Build your first app',
+                description:
+                  'A six-step kitr tutorial: create an app, add a page, load data, add a form, add sign-in and ship it, in about 35 minutes.',
+                url: pageUrl('/learn'),
+                image: ogImage('/learn'),
+              },
+              ctx,
+            ),
+          lazy: () => import('./pages/learn'),
+        })
+        .page('/learn/$slug', {
+          loader: async ({ params }) => {
+            // The introduction lives at /learn, not /learn/index.
+            const page = params.slug === 'index' ? null : await loadLesson(params.slug)
+            if (!page) throw notFound()
+            return page
+          },
+          head: (ctx) => {
+            const page = ctx.loaderData
+            if (!page) return {}
+            const desc = page.description ?? ''
+            return {
+              ...seo(
+                {
+                  title: page.title,
+                  description: desc,
+                  url: pageUrl(page.url),
+                  image: ogImage(page.url),
+                  type: 'article',
+                },
+                ctx,
+              ),
+              scripts: articleJsonLd({ title: page.title, description: desc, path: page.url }),
+            }
+          },
+          lazy: () => import('./pages/learn/slug'),
         })
         .page('/about', {
           head: (ctx) =>

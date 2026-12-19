@@ -321,8 +321,8 @@ export default function Platforms() {
               Which packages run where
             </h2>
             <p className="text-muted-foreground">
-              {everywhere} of {total} packages run on every platform. On desktop and phones, the
-              marked ones switch to native APIs underneath with no change to your code.
+              {everywhere} of the {total} packages below run on every platform. On desktop and
+              phones, the marked ones switch to native APIs underneath with no change to your code.
             </p>
           </div>
           <Link to="/packages">All packages →</Link>

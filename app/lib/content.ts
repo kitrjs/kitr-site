@@ -31,6 +31,7 @@ async function load(collection: Collection, slug: string, url?: string): Promise
 
 export const loadDoc = (slug: string) => load('docs', slug)
 export const loadGuide = (slug: string) => load('guides', slug)
+export const loadLesson = (slug: string) => load('learn', slug)
 
 /**
  * A package page by its address on the site: '' is the overview (overview.md), `guide` the
@@ -87,6 +88,9 @@ export const guidesNav = nav.guides.map((group) => ({
 }))
 
 export const docsNav = nav.docs
+
+/** The tutorial's steps in order; `index` is its introduction at /learn. */
+export const learnNav = nav.learn
 
 /**
  * The search index from `kitr generate`, with each package page at its address and named after

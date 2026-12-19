@@ -32,6 +32,12 @@ import { Icon, type IconSvgElement, icons } from './icons'
  * an icon, so a handbook page, a guide and a package page share one header and one sidebar.
  */
 const groupTiles: Record<string, { icon: IconSvgElement; color: string }> = {
+  'Build your first app': { icon: Rocket01Icon, color: '#38BDF8' },
+  Start: { icon: Rocket01Icon, color: '#38BDF8' },
+  Build: { icon: Layers01Icon, color: '#34D399' },
+  Ship: { icon: SmartPhone01Icon, color: '#2DD4BF' },
+  Understand: { icon: Idea01Icon, color: '#FACC15' },
+  'Extend kitr': { icon: PuzzleIcon, color: '#A78BFA' },
   'Start here': { icon: Rocket01Icon, color: '#38BDF8' },
   Concepts: { icon: Idea01Icon, color: '#FACC15' },
   Extend: { icon: PuzzleIcon, color: '#A78BFA' },
@@ -63,13 +69,16 @@ export function GroupTile({
   )
 }
 
-type Section = 'docs' | 'guides'
+type Section = 'docs' | 'guides' | 'learn'
 type NavGroup = { title: string; items: Array<{ slug: string; title: string }> }
 
 const homes = {
   docs: { to: '/docs', back: 'All docs', label: 'Docs', name: 'docs' },
   guides: { to: '/guides', back: 'All guides', label: 'Guides', name: 'guides' },
+  learn: { to: '/learn', back: 'Tutorial overview', label: 'Learn', name: 'learn' },
 } as const
+
+const routeOf = { docs: '/docs/$slug', guides: '/guides/$slug', learn: '/learn/$slug' } as const
 
 /**
  * A handbook page or a guide, laid out like a package page: the sidebar is the outline (back to
@@ -95,12 +104,14 @@ export function ArticleLayout({
 }) {
   const home = homes[section]
   const active = useActiveHeading(page.toc, 140)
-  const flat = nav.flatMap((g) => g.items)
+  const learn = section === 'learn'
+  // The tutorial's introduction is /learn itself, not a step.
+  const flat = nav.flatMap((g) => g.items).filter((i) => !(learn && i.slug === 'index'))
   const index = flat.findIndex((i) => i.slug === slug)
   const prev = flat[index - 1]
   const next = flat[index + 1]
   const group = page.section
-  const to = section === 'docs' ? '/docs/$slug' : '/guides/$slug'
+  const to = routeOf[section]
   return (
     <DocsShell>
       <Sidebar
@@ -117,25 +128,57 @@ export function ArticleLayout({
           <Icon icon={icons.back} size={16} />
           {home.back}
         </Link>
-        {nav.map((g) => (
-          <SidebarGroup key={g.title} title={g.title}>
-            {g.items.map((item) => (
-              <SidebarPage key={item.slug}>
-                <Link
-                  to={to}
-                  params={{ slug: item.slug }}
-                  className={sidebarLink}
-                  aria-current={item.slug === slug ? 'page' : undefined}
-                >
-                  {item.title}
-                </Link>
-                <Reveal open={item.slug === slug}>
-                  <SectionList toc={page.toc} active={active} />
-                </Reveal>
-              </SidebarPage>
-            ))}
+        {learn && (
+          <SidebarGroup title="Build your first app">
+            <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
+              {flat.map((item, i) => (
+                <li key={item.slug}>
+                  <Link
+                    to={to}
+                    params={{ slug: item.slug }}
+                    className={cn(sidebarLink, 'flex items-center gap-2.5')}
+                    aria-current={item.slug === slug ? 'page' : undefined}
+                  >
+                    <span
+                      className={cn(
+                        'inline-flex size-6 flex-none items-center justify-center rounded-full border text-[12px] font-semibold',
+                        i < index
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : i === index
+                            ? 'border-primary text-link'
+                            : 'border-border text-muted-foreground',
+                      )}
+                      aria-hidden
+                    >
+                      {i < index ? '✓' : i + 1}
+                    </span>
+                    {item.title}
+                  </Link>
+                </li>
+              ))}
+            </ol>
           </SidebarGroup>
-        ))}
+        )}
+        {!learn &&
+          nav.map((g) => (
+            <SidebarGroup key={g.title} title={g.title}>
+              {g.items.map((item) => (
+                <SidebarPage key={item.slug}>
+                  <Link
+                    to={to}
+                    params={{ slug: item.slug }}
+                    className={sidebarLink}
+                    aria-current={item.slug === slug ? 'page' : undefined}
+                  >
+                    {item.title}
+                  </Link>
+                  <Reveal open={item.slug === slug}>
+                    <SectionList toc={page.toc} active={active} />
+                  </Reveal>
+                </SidebarPage>
+              ))}
+            </SidebarGroup>
+          ))}
         <SidebarFoot page={page} />
       </Sidebar>
       <DocsMain>
@@ -153,15 +196,26 @@ export function ArticleLayout({
         <Pager>
           {prev ? (
             <Link to={to} params={{ slug: prev.slug }} className={pagerLink(false)}>
-              <span className="label">Previous</span>
+              <span className="label">{learn ? 'Previous step' : 'Previous'}</span>
               {prev.title}
+            </Link>
+          ) : learn ? (
+            <Link to="/learn" className={pagerLink(false)}>
+              <span className="label">Overview</span>
+              Build your first app
             </Link>
           ) : (
             <span />
           )}
+          {!next && learn && (
+            <Link to="/docs" className={pagerLink(true)}>
+              <span className="label">You are done</span>
+              Explore the docs
+            </Link>
+          )}
           {next && (
             <Link to={to} params={{ slug: next.slug }} className={pagerLink(true)}>
-              <span className="label">Next</span>
+              <span className="label">{learn ? `Step ${index + 2}` : 'Next'}</span>
               {next.title}
             </Link>
           )}

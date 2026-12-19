@@ -389,6 +389,13 @@ const seoPages = [
     description: `${packages.length} packages and platforms, each a single kitr add away.`,
   },
   {
+    path: '/learn',
+    title: 'Build your first app',
+    description:
+      'Six short steps from an empty folder to a running app with sign-in, in about 35 minutes.',
+    kind: 'Tutorial',
+  },
+  {
     path: '/guides',
     title: 'Guides',
     description:
@@ -465,6 +472,15 @@ for (const [collection, label] of [
         description: item.description,
         kind: `${label} · ${group.title}`,
       })
+// The tutorial's steps; its introduction is /learn, listed above.
+for (const group of navOf('learn'))
+  for (const [i, item] of group.items.filter((x) => x.slug !== 'index').entries())
+    seoPages.push({
+      path: `/learn/${item.slug}`,
+      title: item.title,
+      description: item.description,
+      kind: `Tutorial · step ${i + 1}`,
+    })
 
 // ---------------------------------------------------------------- release and changelog
 

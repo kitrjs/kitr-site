@@ -15,6 +15,7 @@ export const ogImage = (path: string) =>
 
 const sections: Record<string, string> = {
   docs: 'Docs',
+  learn: 'Learn',
   guides: 'Guides',
   packages: 'Packages',
   platforms: 'Platforms',

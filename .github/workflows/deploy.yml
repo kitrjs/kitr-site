@@ -37,9 +37,22 @@ jobs:
           node-version: 22
           cache: npm
 
+      # A pull request reads the docs from the kitrjs/kitr branch of the same name when there is
+      # one, so a site change and the docs change it needs can be checked together before either
+      # merges. Everything else reads main.
       - name: Pick the kitrjs/kitr commit to read the docs from
         id: kitr
-        run: echo "sha=$(git ls-remote https://github.com/kitrjs/kitr refs/heads/main | cut -f1)" >> "$GITHUB_OUTPUT"
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          sha=""
+          if [ -n "$BRANCH" ]; then
+            sha=$(git ls-remote https://github.com/kitrjs/kitr "refs/heads/$BRANCH" | cut -f1)
+          fi
+          if [ -z "$sha" ]; then
+            sha=$(git ls-remote https://github.com/kitrjs/kitr refs/heads/main | cut -f1)
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - name: Check out the docs
         run: |
