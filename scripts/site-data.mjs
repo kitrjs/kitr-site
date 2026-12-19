@@ -391,7 +391,8 @@ const seoPages = [
   {
     path: '/learn',
     title: 'Build your first app',
-    description: 'Five short steps from an empty folder to a running app, in about 25 minutes.',
+    description:
+      'Six short steps from an empty folder to a running app with sign-in, in about 35 minutes.',
     kind: 'Tutorial',
   },
   {

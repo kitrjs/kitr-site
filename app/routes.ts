@@ -59,7 +59,7 @@ export const routes = defineRoutes([router], (r) =>
               {
                 title: 'Build your first app',
                 description:
-                  'A five-step kitr tutorial: create an app, add a page, load data, add a form and ship it, in about 25 minutes.',
+                  'A six-step kitr tutorial: create an app, add a page, load data, add a form, add sign-in and ship it, in about 35 minutes.',
                 url: pageUrl('/learn'),
                 image: ogImage('/learn'),
               },

@@ -70,8 +70,8 @@ function score(p: Entry, terms: string[]) {
 
 /** The four kits most apps start from, with who each is for. */
 const starterKits: Array<[name: string, line: string]> = [
-  ['fullstack', 'Pages and an API in one app. The tutorial uses it.'],
-  ['saas', 'Fullstack plus sign-in, sign-up and a dashboard.'],
+  ['fullstack', 'Pages, an API and sign-in in one app. The tutorial uses it.'],
+  ['saas', 'Fullstack plus password reset, email and a dashboard.'],
   ['app', 'A React app for an API you already have.'],
   ['site', 'A prerendered marketing site with a blog.'],
 ]

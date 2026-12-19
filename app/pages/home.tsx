@@ -127,12 +127,14 @@ const routesCode = `export const routes = defineRoutes([router], (r) =>
     .page('/projects', { lazy: () => import('./pages/projects') }),
 )`
 
-const schemaCode = `import { z } from 'zod'
-
-// The form checks it in the browser, the controller on the server.
-export const projectSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-})`
+const rcCode = `export default defineKitrConfig({
+  packages: [
+    '@kitr/router',
+    '@kitr/query',
+    '@kitr/auth',
+    '@kitr/db',
+  ],
+  // ...`
 
 type Step = { title: string; text: ReactNode; cmd: string; show: ReactNode }
 
@@ -170,9 +172,9 @@ const steps: Step[] = [
   },
   {
     title: 'Add what you need',
-    text: 'Forms, sign-in, a database, live updates: one command each. The package installs, registers itself and writes its config. Here, one schema checks both the form and the API.',
-    cmd: 'kitr make:validator project',
-    show: <CodeWindow file="app/validators/project.ts" code={schemaCode} />,
+    text: 'Sign-in and forms come with the kit. A database, email, uploads or background jobs are one command each: the package installs, registers itself in kitrrc.ts and writes its config.',
+    cmd: 'kitr add db',
+    show: <CodeWindow file="kitrrc.ts" code={rcCode} highlightLine={6} />,
   },
   {
     title: 'Ship it',
@@ -405,7 +407,7 @@ export default function HomePage() {
           one way to build everything
         </h2>
         <p className="m-0 text-[18px] text-[#9aa7b8]">
-          Your first app is about 25 minutes away, one step at a time.
+          Your first app is about 35 minutes away, one step at a time.
         </p>
         <StartButtons inverse />
       </section>

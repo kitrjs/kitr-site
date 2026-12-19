@@ -7,7 +7,7 @@ const tasks: Array<[want: string, to: string, label: string]> = [
   ['Build your first app, step by step', '/learn', 'The tutorial'],
   ['Add a page and link to it', '/docs/pages', 'Pages and links'],
   ['Show data from your server', '/docs/data', 'Load and save data'],
-  ['Let people sign in', '/docs/sign-in', 'Add sign-in'],
+  ['Keep pages for signed-in people', '/docs/sign-in', 'Sign-in'],
   ['Put it online', '/docs/deploy', 'Deploy'],
   ['Look up a command', '/docs/cli', 'CLI reference'],
 ]

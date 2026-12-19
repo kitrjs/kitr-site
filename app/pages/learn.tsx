@@ -10,25 +10,26 @@ const outcomes: Record<string, string> = {
   'add-a-page': 'A Projects page, linked from every page',
   'load-data': 'Projects served by the server and shown on the page',
   'add-a-form': 'A form that adds projects, checked on both sides',
+  'add-sign-in': 'Projects only signed-in people can see or add',
   'ship-it': 'A production build, running the way a host runs it',
 }
 
 /**
- * /learn: the tutorial's front door. One promise, the five steps as a numbered path, and one
+ * /learn: the tutorial's front door. One promise, the six steps as a numbered path, and one
  * button. Readers who already know React get one quiet way out to the quick start.
  */
 export default function LearnIndex() {
   const steps = learnNav.flatMap((g) => g.items).filter((i) => i.slug !== 'index')
   return (
     <main className="container max-w-[880px] pt-12 pb-16 max-phone:pt-8">
-      <p className="label mb-3">Tutorial · about 25 minutes</p>
+      <p className="label mb-3">Tutorial · about 35 minutes</p>
       <h1 className="mb-3 text-[44px] leading-[50px] max-phone:text-[34px] max-phone:leading-10">
         Build your first app
       </h1>
       <p className="lede mb-7 max-w-160">
-        In five steps you build <strong>tracker</strong>, a small app that lists your team's
-        projects and lets you add new ones. Each step adds one thing, shows every file it touches,
-        and ends with something you can see.
+        In six steps you build <strong>tracker</strong>, a small app where your team signs in, sees
+        its projects and adds new ones. Each step adds one thing, shows every file it touches, and
+        ends with something you can see.
       </p>
       <div className="mb-10 flex flex-wrap items-center gap-x-5 gap-y-3">
         <Link
